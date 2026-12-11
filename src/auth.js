@@ -1,4 +1,5 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { transaction } from './db.js';
 import { promisify } from 'node:util';
 
 const scrypt = promisify(scryptCb);
@@ -54,6 +55,27 @@ export function destroySession(db, token) {
 
 export function purgeExpiredSessions(db) {
   db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(new Date().toISOString());
+}
+
+const RESET_SECONDS = 60 * 60;
+
+export function createPasswordReset(db, userId) {
+  const token = randomBytes(32).toString('base64url');
+  const expires = new Date(Date.now() + RESET_SECONDS * 1000).toISOString();
+  db.prepare('DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL').run(userId);
+  db.prepare('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(hashToken(token), userId, expires);
+  return token;
+}
+
+// Marks the token used only if it is still unused and unexpired, and returns its user.
+export function consumePasswordReset(db, token) {
+  if (!token) return null;
+  return transaction(db, () => {
+    const row = db.prepare('SELECT user_id, expires_at, used_at FROM password_resets WHERE token_hash = ?').get(hashToken(token));
+    if (!row || row.used_at || row.expires_at <= new Date().toISOString()) return null;
+    db.prepare('UPDATE password_resets SET used_at = ? WHERE token_hash = ?').run(new Date().toISOString(), hashToken(token));
+    return db.prepare('SELECT id, username FROM users WHERE id = ?').get(row.user_id) || null;
+  });
 }
 
 export function validateSignup({ username, email, password }) {

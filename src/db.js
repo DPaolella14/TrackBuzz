@@ -230,6 +230,16 @@ const MIGRATIONS = [
   CREATE INDEX artists_popularity ON artists(popularity DESC);
   CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
   `,
+  `
+  CREATE TABLE password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL,
+    used_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  ) WITHOUT ROWID;
+  CREATE INDEX password_resets_user ON password_resets(user_id);
+  `,
 ];
 
 export function openDb(path) {
