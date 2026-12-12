@@ -14,5 +14,10 @@ export function loadConfig(env = process.env) {
     syncEveryHours: Number(env.CATALOG_SYNC_HOURS || 24),
     maxNewAlbumsPerSync: Number(env.CATALOG_MAX_NEW_PER_SYNC || 1000),
     musicBrainzContact: env.MUSICBRAINZ_CONTACT || 'https://github.com/DPaolella14/TrackBuzz',
+    mailFrom: env.MAIL_FROM || 'TrackBuzz <no-reply@trackbuzz.test>',
+    smtpHost: env.SMTP_HOST || '',
+    smtpPort: Number(env.SMTP_PORT || 587),
+    smtpUser: env.SMTP_USER || '',
+    smtpPass: env.SMTP_PASS || '',
   };
 }
